@@ -1,0 +1,25 @@
+# Dependencies and build output
+node_modules
+build
+.cache
+.react-router
+
+# Git and local Shopify development data
+.git
+.shopify
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local databases
+prisma/dev.sqlite
+prisma/dev.sqlite-journal
+*.db
+*.sqlite
+*.sqlite-journal
+
+# Logs
+*.log
+npm-debug.log*

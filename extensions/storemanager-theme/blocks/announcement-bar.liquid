@@ -1,0 +1,113 @@
+{% if template.name == 'index' %}
+<div id="storemanager-announcement-{{ block.id }}" class="sm-announcement{% if request.design_mode %} sm-announcement--static{% endif %}" role="region" aria-label="Announcement"{% unless request.design_mode %} hidden{% endunless %}>
+  <div class="sm-announcement__viewport">
+    <div class="sm-announcement__track">
+      <div class="sm-announcement__group">
+        <span class="sm-announcement__item">
+          <strong data-announcement-title>{% if request.design_mode %}StoreManager preview:{% endif %}</strong>
+          <span aria-hidden="true"> — </span>
+          <span data-announcement-content>{% if request.design_mode %}waiting for script. Save, then reload the editor.{% endif %}</span>
+        </span>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="sm-announcement__toggle" aria-label="Pause announcement" hidden></button>
+</div>
+
+<script>
+  (() => {
+    const container = document.getElementById("storemanager-announcement-{{ block.id }}");
+    if (!container) return;
+
+    const viewport = container.querySelector(".sm-announcement__viewport");
+    const track = container.querySelector(".sm-announcement__track");
+    const group = container.querySelector(".sm-announcement__group");
+    const item = container.querySelector(".sm-announcement__item");
+    const toggle = container.querySelector(".sm-announcement__toggle");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const SPEED = 60; // pixels per second
+    let lastWidth = 0;
+    let items = [item]; // one per published announcement
+
+    const copy = (node) => {
+      const clone = node.cloneNode(true);
+      clone.setAttribute("aria-hidden", "true");
+      return clone;
+    };
+
+    function build() {
+      group.replaceChildren(...items);
+      track.replaceChildren(group);
+      lastWidth = viewport.clientWidth;
+
+      const isStatic = reducedMotion.matches;
+      container.classList.toggle("sm-announcement--static", isStatic);
+      toggle.hidden = isStatic;
+      group.style.flexWrap = isStatic ? "wrap" : "";
+      if (isStatic || !group.offsetWidth) return;
+
+      // Repeat the whole set until one group fills the bar, then duplicate the group for a seamless loop.
+      const count = Math.ceil(lastWidth / group.offsetWidth);
+      for (let i = 1; i < count; i++) group.append(...items.map(copy));
+      track.style.animationDuration = `${group.offsetWidth / SPEED}s`;
+      track.appendChild(copy(group));
+    }
+
+    // Theme editor only: say why there is no announcement instead of staying blank.
+    function note(message) {
+      if (!{{ request.design_mode | json }}) return;
+      container.querySelector("[data-announcement-title]").textContent = "StoreManager preview:";
+      container.querySelector("[data-announcement-content]").textContent = message;
+      container.hidden = false;
+    }
+
+    toggle.addEventListener("click", () => {
+      const paused = container.classList.toggle("is-paused");
+      toggle.setAttribute("aria-label", paused ? "Play announcement" : "Pause announcement");
+    });
+
+    fetch("/apps/store-manager/announcements", {
+      headers: { "ngrok-skip-browser-warning": "true" }
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+      .then((announcements) => {
+        if (!Array.isArray(announcements) || announcements.length === 0) {
+          note("no published announcement was returned.");
+          return;
+        }
+
+        items = announcements.map((announcement) => {
+          const node = item.cloneNode(true);
+          node.querySelector("[data-announcement-title]").textContent = announcement.title;
+          node.querySelector("[data-announcement-content]").textContent = announcement.content;
+          return node;
+        });
+        container.hidden = false;
+        build();
+
+        new ResizeObserver(() => {
+          if (viewport.clientWidth !== lastWidth) build();
+        }).observe(viewport);
+        reducedMotion.addEventListener("change", build);
+        document.fonts.ready.then(build);
+      })
+      .catch((error) => {
+        console.error("StoreManager announcement error:", error);
+        note(`could not load (${error.message})`);
+      });
+  })();
+</script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "StoreManager Announcement",
+  "target": "section",
+  "enabled_on": { "templates": ["index"] },
+  "stylesheet": "storemanager.css",
+  "settings": []
+}
+{% endschema %}

@@ -1,0 +1,23 @@
+
+client_id = "e1aaddf7438545c6b0793ef8b770fc0d"
+application_url = "https://example.com"
+embedded = true
+name = "StoreManager"
+
+[access_scopes]
+scopes = "write_products,write_app_proxy"
+
+[auth]
+redirect_urls = ["https://example.com/api/auth"]
+
+[app_proxy]
+url = "/storefront"
+prefix = "apps"
+subpath = "store-manager"
+
+[build]
+include_config_on_deploy = true
+automatically_update_urls_on_dev = true
+
+[webhooks]
+api_version = "2027-01"

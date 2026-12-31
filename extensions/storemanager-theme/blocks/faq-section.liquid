@@ -1,0 +1,84 @@
+
+<div id="storemanager-faq-{{ block.id }}" class="sm-faq">
+  <h2 class="sm-faq__heading">Frequently Asked Questions</h2>
+  <p class="sm-faq__status" role="status">Loading FAQs…</p>
+  <button type="button" class="sm-faq__retry" hidden>Try again</button>
+  <div class="sm-faq__list"></div>
+</div>
+
+<script>
+  (() => {
+    const container = document.getElementById("storemanager-faq-{{ block.id }}");
+    if (!container) return;
+
+    const list = container.querySelector(".sm-faq__list");
+    const status = container.querySelector(".sm-faq__status");
+    const retry = container.querySelector(".sm-faq__retry");
+
+    function render(faq) {
+      const details = document.createElement("details");
+      details.className = "sm-faq__item";
+
+      const summary = document.createElement("summary");
+      summary.className = "sm-faq__question";
+
+      const title = document.createElement("span");
+      title.textContent = faq.title;
+
+      const icon = document.createElement("span");
+      icon.className = "sm-faq__icon";
+      icon.setAttribute("aria-hidden", "true");
+
+      const answer = document.createElement("p");
+      answer.className = "sm-faq__answer";
+      answer.textContent = faq.content;
+
+      summary.append(title, icon);
+      details.append(summary, answer);
+      return details;
+    }
+
+    function load() {
+      retry.hidden = true;
+      status.hidden = false;
+      status.textContent = "Loading FAQs…";
+
+      fetch("/apps/store-manager/faqs", {
+        headers: {
+          "ngrok-skip-browser-warning": "true"
+        }
+      })
+        .then((response) => {
+          if (!response.ok) throw new Error("Unable to fetch FAQs");
+          return response.json();
+        })
+        .then((faqs) => {
+          if (!Array.isArray(faqs) || faqs.length === 0) {
+            list.replaceChildren();
+            status.textContent = "No FAQs available at the moment.";
+            return;
+          }
+
+          list.replaceChildren(...faqs.map(render));
+          status.hidden = true;
+        })
+        .catch((error) => {
+          console.error("StoreManager FAQ error:", error);
+          status.textContent = "Unable to load FAQs. Please try again later.";
+          retry.hidden = false;
+        });
+    }
+
+    retry.addEventListener("click", load);
+    load();
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "StoreManager FAQ Section",
+  "target": "section",
+  "stylesheet": "storemanager.css",
+  "settings": []
+}
+{% endschema %}
