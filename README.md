@@ -46,7 +46,7 @@ Each entry is either a **Draft** or **Published**. Only published entries are se
 | Storefront communication | Shopify App Proxy           | Connects storefront requests to the application backend    |
 | Development              | Shopify CLI                 | Runs and manages the local Shopify development environment |
 
-![StoreManager Architecture](architecture-overview.png)
+![StoreManager Architecture](docs/diagrams/architecture-overview.png)
 
 ## Features
 
@@ -77,29 +77,21 @@ If validation fails, title and content errors appear under their fields and the 
 
 ## Screenshots
 
-### Admin: announcement management
+### Admin: Announcement Management
 
-<!-- SCREENSHOT: Announcement Management
-![Announcement management in Shopify Admin](docs/screenshots/admin-announcements.png)
--->
+![Announcement Management](docs/screenshots/admin-announcements.png)
 
-### Admin: FAQ management
+### Admin: FAQ Management
 
-<!-- SCREENSHOT: FAQ Management
-![FAQ management in Shopify Admin](docs/screenshots/admin-faqs.png)
--->
+![FAQ Management](docs/screenshots/admin-faqs.png)
 
-### Storefront: announcement marquee
+### Storefront: Announcement Marquee
 
-<!-- SCREENSHOT: Storefront Announcement Bar
-![Scrolling announcement bar on the storefront](docs/screenshots/storefront-announcement.png)
--->
+![Storefront Announcement](docs/screenshots/storefront-announcement.png)
 
-### Storefront: FAQ page
+### Storefront: FAQ Page
 
-<!-- SCREENSHOT: Storefront FAQ Accordion
-![FAQ accordion on the storefront](docs/screenshots/storefront-faq.png)
--->
+![Storefront FAQ](docs/screenshots/storefront-faq.png)
 
 ## How it works
 
@@ -130,7 +122,7 @@ route loader / action → entry-actions.server.ts → entry.server.ts → Prisma
 
 The storefront never accesses the database directly. It requests JSON through the Shopify App Proxy.
 
-![Storefront Request Flow](storefront-request-flow.png)
+![Storefront Request Flow](docs/diagrams/storefront-request-flow.png)
 
 | Storefront path                    | App route                       | Returns                    |
 | ---------------------------------- | ------------------------------- | -------------------------- |
