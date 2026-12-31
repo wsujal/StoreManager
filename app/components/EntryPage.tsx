@@ -24,6 +24,8 @@ interface EntryPageProps {
   entries: Entry[];
   editingEntry: Entry | null;
   actionData: FailedSubmission | undefined;
+  timezone?: string;
+  now: number;
 }
 
 export default function EntryPage({
@@ -31,6 +33,8 @@ export default function EntryPage({
   entries,
   editingEntry,
   actionData,
+  timezone,
+  now,
 }: EntryPageProps) {
   // Show failed values and errors only on the form that was submitted
   const editFailed =
@@ -38,20 +42,41 @@ export default function EntryPage({
   const createFailed =
     actionData && actionData.editingId === null ? actionData : null;
 
+  // A new key after each create gives the create form a clean slate
+  const createKey = Math.max(0, ...entries.map((e) => e.createdAt.getTime()));
+
   return (
     <s-page heading={text.pageHeading}>
       {editingEntry && (
         <s-section heading={text.editHeading}>
-          <EntryForm text={text} entry={editingEntry} failed={editFailed} />
+          <EntryForm
+            key={editingEntry.id}
+            text={text}
+            entry={editingEntry}
+            failed={editFailed}
+            timezone={timezone}
+            now={now}
+          />
         </s-section>
       )}
 
       <s-section heading={text.createLabel}>
-        <EntryForm text={text} failed={createFailed} />
+        <EntryForm
+          key={createKey}
+          text={text}
+          failed={createFailed}
+          timezone={timezone}
+          now={now}
+        />
       </s-section>
 
       <s-section heading={text.listHeading}>
-        <EntryList text={text} entries={entries} />
+        <EntryList
+          text={text}
+          entries={entries}
+          timezone={timezone}
+          now={now}
+        />
       </s-section>
     </s-page>
   );

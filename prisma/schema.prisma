@@ -43,6 +43,7 @@ model Entry {
   published Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  scheduledAt DateTime?
 
   @@index([shop])
   @@index([shop, type])

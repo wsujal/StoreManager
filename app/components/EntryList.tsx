@@ -1,14 +1,22 @@
 import type { Entry } from "@prisma/client";
 import { Form } from "react-router";
 
+import { isScheduled } from "../utils/schedule";
 import type { EntryPageText } from "./EntryPage";
 
 interface EntryListProps {
   text: EntryPageText;
   entries: Entry[];
+  timezone?: string;
+  now: number;
 }
 
-export default function EntryList({ text, entries }: EntryListProps) {
+export default function EntryList({
+  text,
+  entries,
+  timezone = "UTC",
+  now,
+}: EntryListProps) {
   if (entries.length === 0) {
     return (
       <s-box padding="large">
@@ -25,6 +33,14 @@ export default function EntryList({ text, entries }: EntryListProps) {
       {entries.map((entry) => {
         const modalId = `delete-modal-${entry.id}`;
 
+        const scheduled = isScheduled(entry, now);
+
+        const status = !entry.published
+          ? "Draft"
+          : scheduled
+            ? "Scheduled"
+            : "Published";
+
         return (
           <s-box
             key={entry.id}
@@ -35,10 +51,25 @@ export default function EntryList({ text, entries }: EntryListProps) {
             <s-stack direction="block" gap="base">
               <s-heading>{entry.title}</s-heading>
               <s-paragraph>{entry.content}</s-paragraph>
-              <s-text>Status: {entry.published ? "Published" : "Draft"}</s-text>
+
+              <s-text>Status: {status}</s-text>
+
+              {scheduled && entry.scheduledAt && (
+                <s-text color="subdued">
+                  Scheduled for:{" "}
+                  {new Intl.DateTimeFormat("en-IN", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                    timeZone: timezone,
+                  }).format(entry.scheduledAt)}
+                </s-text>
+              )}
 
               <s-stack direction="inline" gap="base">
-                <s-button variant="primary" href={`${text.path}?edit=${entry.id}`}>
+                <s-button
+                  variant="primary"
+                  href={`${text.path}?edit=${entry.id}`}
+                >
                   Edit
                 </s-button>
 

@@ -7,10 +7,7 @@ import { useActionData, useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 
 import { authenticate } from "../shopify.server";
-import {
-  handleEntryAction,
-  loadEntries,
-} from "../models/entry-actions.server";
+import { handleEntryAction, loadEntries } from "../models/entry-actions.server";
 import EntryPage, { type EntryPageText } from "../components/EntryPage";
 
 const text: EntryPageText = {
@@ -28,20 +25,47 @@ const text: EntryPageText = {
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
 
-  return loadEntries(request, session.shop, "announcement");
+  const response = await admin.graphql(`
+    query ShopTimezone {
+      shop {
+        ianaTimezone
+      }
+    }
+  `);
+
+  const responseJson = await response.json();
+  const timezone = responseJson.data?.shop?.ianaTimezone ?? "UTC";
+
+  return {
+    ...(await loadEntries(request, session.shop, "announcement")),
+    timezone,
+  };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   const formData = await request.formData();
 
-  return handleEntryAction(session.shop, "announcement", formData);
+  const response = await admin.graphql(`
+    query ShopTimezone {
+      shop {
+        ianaTimezone
+      }
+    }
+  `);
+
+  const responseJson = await response.json();
+  const timezone = responseJson.data?.shop?.ianaTimezone ?? "UTC";
+
+  return handleEntryAction(session.shop, "announcement", formData, timezone);
 };
 
 export default function Announcements() {
-  const { entries, editingEntry } = useLoaderData<typeof loader>();
+  const { entries, editingEntry, timezone, now } =
+    useLoaderData<typeof loader>();
+
   const actionData = useActionData<typeof action>();
 
   return (
@@ -50,6 +74,8 @@ export default function Announcements() {
       entries={entries}
       editingEntry={editingEntry}
       actionData={actionData}
+      timezone={timezone}
+      now={now}
     />
   );
 }

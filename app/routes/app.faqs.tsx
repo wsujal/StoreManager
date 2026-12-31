@@ -7,10 +7,7 @@ import { useActionData, useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 
 import { authenticate } from "../shopify.server";
-import {
-  handleEntryAction,
-  loadEntries,
-} from "../models/entry-actions.server";
+import { handleEntryAction, loadEntries } from "../models/entry-actions.server";
 import EntryPage, { type EntryPageText } from "../components/EntryPage";
 
 const text: EntryPageText = {
@@ -41,7 +38,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 export default function FAQs() {
-  const { entries, editingEntry } = useLoaderData<typeof loader>();
+  const { entries, editingEntry, now } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
 
   return (
@@ -50,6 +47,7 @@ export default function FAQs() {
       entries={entries}
       editingEntry={editingEntry}
       actionData={actionData}
+      now={now}
     />
   );
 }

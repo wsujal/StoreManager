@@ -8,6 +8,7 @@ export interface EntryInput {
   title: string;
   content: string;
   published: boolean;
+  scheduledAt: Date | null;
 }
 
 // READ: Get all entries belonging to a store
@@ -32,7 +33,15 @@ export async function getEntriesByType(
 // READ: Get published entries for the storefront
 export async function getPublishedEntries(shop: string, type: EntryType) {
   return prisma.entry.findMany({
-    where: { shop, type, published: true },
+    where: {
+      shop,
+      type,
+      published: true,
+      OR: [
+        { scheduledAt: null },
+        { scheduledAt: { lte: new Date() } },
+      ],
+    },
     orderBy: { updatedAt: "desc" },
     select: { id: true, title: true, content: true },
   });
@@ -60,6 +69,7 @@ export async function createEntry(
       title: data.title,
       content: data.content,
       published: data.published,
+      scheduledAt: data.scheduledAt,
     },
   });
 }
@@ -77,6 +87,7 @@ export async function updateEntry(
       title: data.title,
       content: data.content,
       published: data.published,
+      scheduledAt: data.scheduledAt,
     },
   });
 

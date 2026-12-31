@@ -29,7 +29,7 @@ const entryTypes = {
 async function requireEntryId(
   shop: string,
   type: EntryType,
-  id: FormDataEntryValue | null
+  id: FormDataEntryValue | null,
 ) {
   if (typeof id !== "string" || !id) {
     throw new Response(entryTypes[type].invalidId, { status: 400 });
@@ -48,7 +48,7 @@ async function requireEntryId(
 export async function loadEntries(
   request: Request,
   shop: string,
-  type: EntryType
+  type: EntryType,
 ) {
   const editId = new URL(request.url).searchParams.get("edit");
 
@@ -58,6 +58,7 @@ export async function loadEntries(
   return {
     entries,
     editingEntry: editingEntry?.type === type ? editingEntry : null,
+    now: Date.now(),
   };
 }
 
@@ -65,7 +66,8 @@ export async function loadEntries(
 export async function handleEntryAction(
   shop: string,
   type: EntryType,
-  formData: FormData
+  formData: FormData,
+  timezone = "UTC",
 ) {
   const intent = formData.get("intent");
   const id = formData.get("id");
@@ -76,7 +78,7 @@ export async function handleEntryAction(
     return redirect(path);
   }
 
-  const result = validateEntry(formData);
+  const result = validateEntry(formData, timezone);
 
   if (!result.success) {
     // Send the typed values back so the form can show them again
@@ -86,6 +88,8 @@ export async function handleEntryAction(
         title: String(formData.get("title") ?? ""),
         content: String(formData.get("content") ?? ""),
         published: String(formData.get("published") ?? "false"),
+        scheduledDate: String(formData.get("scheduledDate") ?? ""),
+        scheduledTime: String(formData.get("scheduledTime") ?? ""),
       },
       editingId: intent === "update" && typeof id === "string" ? id : null,
     };
