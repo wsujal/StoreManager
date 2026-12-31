@@ -26,7 +26,7 @@ StoreManager gives merchants one place to create, edit, delete and publish two t
 - **Announcements**, shown in a scrolling bar on the home page.
 - **FAQs**, shown as an expandable accordion.
 
-Each entry is either a **Draft** or **Published**. Only published entries are sent to the storefront.
+Each entry is either a **Draft** or **Published**, and announcements can also be **Scheduled** to publish later. Only published entries whose time has arrived are sent to the storefront.
 
 ## Architecture at a glance
 
@@ -54,8 +54,19 @@ Each entry is either a **Draft** or **Published**. Only published entries are se
 
 - Create, view, edit and delete announcements and FAQs.
 - Save each entry as Draft or Published.
+- Schedule an announcement to publish at a future date and time.
 - Confirm in a dialog before anything is deleted.
 - List entries with the most recently updated first.
+
+### Scheduled announcements
+
+- Choose **Schedule for later**, then pick a date and enter a time in 24-hour format, such as `18:30`.
+- Times are read in the store's timezone, taken from Shopify, and saved as UTC.
+- The admin list shows the entry as **Scheduled** until that time, then as **Published**.
+- No background job is needed: the storefront query leaves out entries whose time has not arrived. A page that is already open shows a new announcement after a refresh.
+- Saving as Draft or Publish now removes the schedule.
+
+FAQs cannot be scheduled.
 
 ### Validation
 
@@ -65,14 +76,15 @@ Every submission is validated on the server. Leading and trailing spaces are tri
 | ------------------ | -------------------------------- |
 | Title / Question   | Required, up to 150 characters   |
 | Content / Answer   | Required, up to 5,000 characters |
-| Publication status | Draft or Published               |
+| Publication status | Draft or Published; announcements can also be Scheduled |
+| Publish date and time | Required when scheduling, and must be in the future |
 | Entry type         | `announcement` or `faq`          |
 
-If validation fails, title and content errors appear under their fields and the typed values are kept.
+If validation fails, errors appear with their fields and the typed values are kept.
 
 ### Storefront
 
-- **Announcement bar:** rotates through all published announcements in a continuous scroll. It pauses on hover or with its pause button, stays still for visitors who prefer reduced motion, and appears on the home page only.
+- **Announcement bar:** rotates through all live announcements in a continuous scroll. It pauses on hover or with its pause button, stays still for visitors who prefer reduced motion, and appears on the home page only.
 - **FAQ accordion:** each question expands to show its answer. It has loading, empty and error states, with a retry button.
 
 ## Screenshots
@@ -113,7 +125,7 @@ app.faqs.tsx ──────────┘                    └─ EntryLi
 route loader / action → entry-actions.server.ts → entry.server.ts → Prisma → SQLite
 ```
 
-- **Viewing:** the route `loader` authenticates the admin and fetches that shop's entries. The page reads them with `useLoaderData()`.
+- **Viewing:** the route `loader` authenticates the admin and fetches that shop's entries. The announcements loader also fetches the store's timezone. The page reads them with `useLoaderData()`.
 - **Creating and editing:** a React Router `<Form>` posts to the route `action`, which validates the input and writes to the database. Editing is selected with `?edit=<id>`.
 - **Deleting:** the confirmation dialog submits `intent=delete` with the entry ID. The server checks that the entry belongs to the shop and matches the page's type.
 - **Refreshing:** after a successful change the action redirects, and React Router reloads the list.
@@ -144,6 +156,7 @@ Announcements and FAQs share one `Entry` table, distinguished by `type`.
 | `title`                  | Announcement heading      | Question           |
 | `content`                | Announcement message      | Answer             |
 | `published`              | Publication status        | Publication status |
+| `scheduledAt`            | Publish time (optional)   | Always empty       |
 | `createdAt`, `updatedAt` | Timestamps                | Timestamps         |
 
 Indexes on `shop` and `(shop, type)` support the store-specific queries.
@@ -163,7 +176,9 @@ store-manager/
 │   │   ├── entry.server.ts            # Database queries
 │   │   └── entry-actions.server.ts    # Shared loader and action logic
 │   ├── utils/
-│   │   └── entry-validation.server.ts # Input validation
+│   │   ├── entry-validation.server.ts # Input validation
+│   │   ├── datetime.server.ts         # Store timezone to UTC conversion
+│   │   └── schedule.ts                # Scheduling helpers for the UI
 │   ├── routes/
 │   │   ├── app.tsx                    # Embedded app layout and navigation
 │   │   ├── app._index.tsx             # Home page
@@ -256,7 +271,7 @@ Save the theme.
 ## Using the app
 
 1. Open StoreManager in Shopify Admin and choose **Announcements** or **FAQs**.
-2. Fill in the form, choose **Draft** or **Published**, and select **Create**.
+2. Fill in the form, choose a publication status, and select **Create**. To publish an announcement later, choose **Schedule for later** and set the date and time.
 3. Select **Edit** to change an entry, then **Save changes**.
 4. Select **Delete** and confirm to remove it.
 5. Refresh the storefront to see published changes.
@@ -285,6 +300,7 @@ Manually tested on a Shopify development store:
 - Announcement and FAQ create, read, update and delete
 - Storefront announcement display, including scrolling with multiple entries
 - FAQ accordion and answer expansion
+- Scheduling an announcement to publish later
 
 The project has no automated test suite. To check publication filtering, save an entry as Draft, refresh the storefront and confirm it does not appear, then publish it and refresh again.
 
@@ -292,7 +308,7 @@ The project has no automated test suite. To check publication filtering, save an
 
 These are ideas and are **not** currently implemented:
 
-- Scheduled start and end dates for announcements
+- End dates, so announcements can expire automatically
 - Theme editor settings for announcement colours and scroll speed
 - Custom ordering of FAQs
 - Search, filtering and pagination in the admin lists
