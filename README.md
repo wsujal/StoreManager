@@ -216,7 +216,7 @@ The repository also contains files from the Shopify app template, including auth
 ### Install
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone https://github.com/wsujal/StoreManager.git
 cd store-manager
 npm ci
 ```
