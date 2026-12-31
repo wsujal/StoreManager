@@ -46,22 +46,7 @@ Each entry is either a **Draft** or **Published**. Only published entries are se
 | Storefront communication | Shopify App Proxy           | Connects storefront requests to the application backend    |
 | Development              | Shopify CLI                 | Runs and manages the local Shopify development environment |
 
-```mermaid
-flowchart TD
-    subgraph Admin["Admin side"]
-        A["Shopify Admin"] --> B["React + TypeScript"]
-    end
-    subgraph Store["Storefront side"]
-        S["Shopify Storefront"] --> T["Theme App Extension"]
-        T --> L["Liquid + JavaScript + CSS"]
-        L --> P["Shopify App Proxy"]
-    end
-    B --> R["React Router 7"]
-    P --> R
-    R --> M["Server-side logic"]
-    M --> O["Prisma ORM"]
-    O --> D[("SQLite database")]
-```
+![StoreManager Architecture](architecture-overview.png)
 
 ## Features
 
@@ -145,20 +130,7 @@ route loader / action → entry-actions.server.ts → entry.server.ts → Prisma
 
 The storefront never accesses the database directly. It requests JSON through the Shopify App Proxy.
 
-```mermaid
-sequenceDiagram
-    participant B as Storefront script
-    participant P as Shopify App Proxy
-    participant R as App route
-    participant D as SQLite (via Prisma)
-    B->>P: GET /apps/store-manager/faqs
-    P->>R: GET /storefront/faqs (signed)
-    R->>R: Verify request and identify shop
-    R->>D: Published FAQs for this shop
-    D-->>R: id, title, content
-    R-->>B: JSON array
-    B->>B: Build the accordion
-```
+![Storefront Request Flow](storefront-request-flow.png)
 
 | Storefront path                    | App route                       | Returns                    |
 | ---------------------------------- | ------------------------------- | -------------------------- |
