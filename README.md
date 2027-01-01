@@ -60,7 +60,9 @@ Each entry is either a **Draft** or **Published**, and announcements can also be
 
 ### Scheduled announcements
 
-- Choose **Schedule for later**, then pick a date and enter a time in 24-hour format, such as `18:30`.
+- Choose **Schedule for later**, then pick a date and a time.
+- Select **Choose time** to pick the hour and minute, or type the time in 24-hour format, such as `18:30`.
+- When the date is today, the picker lists only times that are still ahead in the store's timezone.
 - Times are read in the store's timezone, taken from Shopify, and saved as UTC.
 - The admin list shows the entry as **Scheduled** until that time, then as **Published**.
 - No background job is needed: the storefront query leaves out entries whose time has not arrived. A page that is already open shows a new announcement after a refresh.
@@ -171,7 +173,8 @@ store-manager/
 │   ├── components/
 │   │   ├── EntryPage.tsx              # Shared page layout
 │   │   ├── EntryForm.tsx              # Create and edit form
-│   │   └── EntryList.tsx              # Entry list and delete dialog
+│   │   ├── EntryList.tsx              # Entry list and delete dialog
+│   │   └── TimeField.tsx              # Time input with hour and minute picker
 │   ├── models/
 │   │   ├── entry.server.ts            # Database queries
 │   │   └── entry-actions.server.ts    # Shared loader and action logic
@@ -271,7 +274,7 @@ Save the theme.
 ## Using the app
 
 1. Open StoreManager in Shopify Admin and choose **Announcements** or **FAQs**.
-2. Fill in the form, choose a publication status, and select **Create**. To publish an announcement later, choose **Schedule for later** and set the date and time.
+2. Fill in the form, choose a publication status, and select **Create**. To publish an announcement later, choose **Schedule for later** and set the date and time. You can pick the time with **Choose time** or type it.
 3. Select **Edit** to change an entry, then **Save changes**.
 4. Select **Delete** and confirm to remove it.
 5. Refresh the storefront to see published changes.
@@ -301,6 +304,7 @@ Manually tested on a Shopify development store:
 - Storefront announcement display, including scrolling with multiple entries
 - FAQ accordion and answer expansion
 - Scheduling an announcement to publish later
+- Picking a scheduled time with the time picker
 
 The project has no automated test suite. To check publication filtering, save an entry as Draft, refresh the storefront and confirm it does not appear, then publish it and refresh again.
 
