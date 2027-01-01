@@ -34,6 +34,73 @@ interface EntryFormProps {
   failed: FailedSubmission | null;
 }
 
+interface ScheduleFieldsProps {
+  timezone: string;
+  now: number;
+  date: string;
+  time: string;
+  errors?: ValidationErrors;
+}
+
+// A separate component, so the date listener starts whenever these fields appear
+function ScheduleFields({
+  timezone,
+  now,
+  date,
+  time,
+  errors,
+}: ScheduleFieldsProps) {
+  const [chosenDate, setChosenDate] = useState(date);
+  const dateRef = useRef<HTMLElementTagNameMap["s-date-field"]>(null);
+
+  // The time picker needs to know which day is chosen
+  useEffect(() => {
+    const field = dateRef.current;
+    if (!field) return;
+
+    const handleDate = () => setChosenDate(field.value);
+
+    field.addEventListener("input", handleDate);
+    field.addEventListener("change", handleDate);
+    return () => {
+      field.removeEventListener("input", handleDate);
+      field.removeEventListener("change", handleDate);
+    };
+  }, []);
+
+  return (
+    <s-query-container>
+      <s-grid
+        gridTemplateColumns="@container (inline-size < 400px) 1fr, 1fr 1fr"
+        gap="base"
+      >
+        <s-date-field
+          ref={dateRef}
+          label="Publish date"
+          name="scheduledDate"
+          allow={`${toStoreDateTime(new Date(now), timezone).date}--`}
+          value={date}
+          error={errors?.scheduledDate}
+        />
+
+        {/* The wrapper keeps the field and its popover in one grid cell */}
+        <s-box>
+          <TimeField
+            label="Publish time (24-hour)"
+            name="scheduledTime"
+            details={`Store timezone: ${timezone}`}
+            value={time}
+            date={chosenDate}
+            timezone={timezone}
+            now={now}
+            error={errors?.scheduledTime}
+          />
+        </s-box>
+      </s-grid>
+    </s-query-container>
+  );
+}
+
 export default function EntryForm({
   text,
   entry,
@@ -115,31 +182,13 @@ export default function EntryForm({
         </s-select>
 
         {isAnnouncement && status === "scheduled" && (
-          <s-query-container>
-            <s-grid
-              gridTemplateColumns="@container (inline-size < 400px) 1fr, 1fr 1fr"
-              gap="base"
-            >
-              <s-date-field
-                label="Publish date"
-                name="scheduledDate"
-                allow={`${toStoreDateTime(new Date(now), timezone).date}--`}
-                value={failed?.values.scheduledDate ?? prefill?.date ?? ""}
-                error={failed?.errors.scheduledDate}
-              />
-
-              {/* The wrapper keeps the field and its popover in one grid cell */}
-              <s-box>
-                <TimeField
-                  label="Publish time (24-hour)"
-                  name="scheduledTime"
-                  details={`Store timezone: ${timezone}`}
-                  value={failed?.values.scheduledTime ?? prefill?.time ?? ""}
-                  error={failed?.errors.scheduledTime}
-                />
-              </s-box>
-            </s-grid>
-          </s-query-container>
+          <ScheduleFields
+            timezone={timezone}
+            now={now}
+            date={failed?.values.scheduledDate ?? prefill?.date ?? ""}
+            time={failed?.values.scheduledTime ?? prefill?.time ?? ""}
+            errors={failed?.errors}
+          />
         )}
 
         {entry ? (

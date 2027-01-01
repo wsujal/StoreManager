@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 
+import { toStoreDateTime } from "../utils/schedule";
+
 const pad = (n: number) => String(n).padStart(2, "0");
 const HOURS = Array.from({ length: 24 }, (_, i) => pad(i));
-const MINUTES = Array.from({ length: 12 }, (_, i) => pad(i * 5));
+const MINUTES = Array.from({ length: 60 }, (_, i) => pad(i));
 
 // Reads "9:30" or "09:30". Anything else counts as nothing selected.
 function splitTime(value: string) {
@@ -14,6 +16,10 @@ interface TimeFieldProps {
   label: string;
   name: string;
   value: string;
+  // The chosen "YYYY-MM-DD", used to leave out times that have passed
+  date: string;
+  timezone: string;
+  now: number;
   details?: string;
   error?: string;
 }
@@ -24,6 +30,9 @@ export default function TimeField({
   label,
   name,
   value,
+  date,
+  timezone,
+  now,
   details,
   error,
 }: TimeFieldProps) {
@@ -32,6 +41,21 @@ export default function TimeField({
   const fieldRef = useRef<HTMLElementTagNameMap["s-text-field"]>(null);
   const [current, setCurrent] = useState(value);
   const selected = splitTime(current);
+  // Starts at the page load time and is refreshed when the picker opens
+  const [clock, setClock] = useState(now);
+
+  const store = toStoreDateTime(new Date(clock), timezone);
+  const isPast = (time: string) =>
+    date !== "" && `${date}T${time}` <= `${store.date}T${store.time}`;
+
+  // An hour stays available while its last minute is still ahead
+  const hours = HOURS.filter((hour) => !isPast(`${hour}:59`));
+  const activeHour = selected?.hour ?? hours[0];
+  const minutes = activeHour
+    ? MINUTES.filter((minute) => !isPast(`${activeHour}:${minute}`))
+    : [];
+  const pickedPast =
+    selected !== null && isPast(`${selected.hour}:${selected.minute}`);
 
   // Keep the highlighted buttons in step with what is typed
   useEffect(() => {
@@ -44,7 +68,11 @@ export default function TimeField({
     return () => field.removeEventListener("input", handleInput);
   }, []);
 
-  const pick = (hour: string, minute: string) => {
+  const pick = (hour: string, wanted: string) => {
+    // In the current hour, move a passed minute to the next one
+    const minute = isPast(`${hour}:${wanted}`)
+      ? (MINUTES.find((m) => !isPast(`${hour}:${m}`)) ?? wanted)
+      : wanted;
     const next = `${hour}:${minute}`;
     if (fieldRef.current) fieldRef.current.value = next;
     setCurrent(next);
@@ -60,7 +88,7 @@ export default function TimeField({
           placeholder="18:30"
           details={details}
           value={value}
-          error={error}
+          error={pickedPast ? "Choose a time in the future." : error}
         />
 
         {/* Not in the field's accessory slot: React 18 can leave that hidden */}
@@ -70,6 +98,7 @@ export default function TimeField({
             icon="clock"
             variant="secondary"
             commandFor={popoverId}
+            onClick={() => setClock(Date.now())}
           >
             Choose time
           </s-button>
@@ -83,7 +112,7 @@ export default function TimeField({
               <s-text type="strong">Hour</s-text>
               <s-scroll-box blockSize="200px">
                 <s-stack direction="block" gap="small-200">
-                  {HOURS.map((hour) => (
+                  {hours.map((hour) => (
                     <s-button
                       key={hour}
                       type="button"
@@ -102,7 +131,7 @@ export default function TimeField({
               <s-text type="strong">Minute</s-text>
               <s-scroll-box blockSize="200px">
                 <s-stack direction="block" gap="small-200">
-                  {MINUTES.map((minute) => (
+                  {minutes.map((minute) => (
                     // Picking a minute finishes the choice and closes the popover
                     <s-button
                       key={minute}
@@ -113,7 +142,7 @@ export default function TimeField({
                       accessibilityLabel={`Minute ${minute}`}
                       command="--hide"
                       commandFor={popoverId}
-                      onClick={() => pick(selected?.hour ?? "00", minute)}
+                      onClick={() => pick(activeHour, minute)}
                     >
                       {minute}
                     </s-button>
