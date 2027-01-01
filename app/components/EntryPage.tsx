@@ -17,13 +17,14 @@ export interface EntryPageText {
   emptyHeading: string;
   emptyMessage: string;
   deleteLabel: string;
+  reorderable?: boolean;
 }
 
 interface EntryPageProps {
   text: EntryPageText;
   entries: Entry[];
   editingEntry: Entry | null;
-  actionData: FailedSubmission | undefined;
+  actionData: FailedSubmission | null | undefined;
   timezone?: string;
   now: number;
 }

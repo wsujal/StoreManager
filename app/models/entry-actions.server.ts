@@ -5,6 +5,8 @@ import {
   deleteEntry,
   getEntriesByType,
   getEntry,
+  isReorderable,
+  reorderEntries,
   updateEntry,
   type EntryType,
 } from "./entry.server";
@@ -76,6 +78,19 @@ export async function handleEntryAction(
   if (intent === "delete") {
     await deleteEntry(shop, await requireEntryId(shop, type, id));
     return redirect(path);
+  }
+
+  if (intent === "reorder" && isReorderable(type)) {
+    const ids = formData.getAll("ids").map(String);
+
+    if (!(await reorderEntries(shop, type, ids))) {
+      throw new Response("The list has changed. Reload and try again.", {
+        status: 409,
+      });
+    }
+
+    // No redirect, so an open edit form stays as it is
+    return null;
   }
 
   const result = validateEntry(formData, timezone);

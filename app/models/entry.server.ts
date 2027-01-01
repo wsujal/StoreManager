@@ -11,6 +11,15 @@ export interface EntryInput {
   scheduledAt: Date | null;
 }
 
+// FAQs can be added here once their page supports reordering
+export const isReorderable = (type: EntryType) => type === "announcement";
+
+// Lower position means higher priority
+const orderFor = (type: EntryType) =>
+  isReorderable(type)
+    ? [{ position: "asc" as const }, { updatedAt: "desc" as const }]
+    : [{ updatedAt: "desc" as const }];
+
 // READ: Get all entries belonging to a store
 export async function getEntries(shop: string) {
   return prisma.entry.findMany({
@@ -26,7 +35,7 @@ export async function getEntriesByType(
 ) {
   return prisma.entry.findMany({
     where: { shop, type },
-    orderBy: { updatedAt: "desc" },
+    orderBy: orderFor(type),
   });
 }
 
@@ -42,7 +51,7 @@ export async function getPublishedEntries(shop: string, type: EntryType) {
         { scheduledAt: { lte: new Date() } },
       ],
     },
-    orderBy: { updatedAt: "desc" },
+    orderBy: orderFor(type),
     select: { id: true, title: true, content: true },
   });
 }
@@ -62,9 +71,16 @@ export async function createEntry(
   shop: string,
   data: EntryInput
 ) {
+  // A new entry goes to the top
+  const top = await prisma.entry.aggregate({
+    where: { shop, type: data.type },
+    _min: { position: true },
+  });
+
   return prisma.entry.create({
     data: {
       shop,
+      position: (top._min.position ?? 0) - 1,
       type: data.type,
       title: data.title,
       content: data.content,
@@ -96,6 +112,39 @@ export async function updateEntry(
   }
 
   return getEntry(shop, id);
+}
+
+// UPDATE: Save a new priority order. The IDs must be exactly this store's
+// entries of this type, so a stale or altered list changes nothing.
+export async function reorderEntries(
+  shop: string,
+  type: EntryType,
+  ids: string[],
+) {
+  const entries = await prisma.entry.findMany({
+    where: { shop, type },
+    select: { id: true },
+  });
+  const requested = new Set(ids);
+
+  if (
+    ids.length !== entries.length ||
+    requested.size !== ids.length ||
+    !entries.every((entry) => requested.has(entry.id))
+  ) {
+    return false;
+  }
+
+  await prisma.$transaction(
+    ids.map((id, position) =>
+      prisma.entry.updateMany({
+        where: { id, shop, type },
+        data: { position },
+      }),
+    ),
+  );
+
+  return true;
 }
 
 // DELETE: Remove an entry

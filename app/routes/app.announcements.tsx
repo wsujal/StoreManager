@@ -22,6 +22,7 @@ const text: EntryPageText = {
   emptyHeading: "No announcements yet",
   emptyMessage: "Your announcements will appear here once you create them.",
   deleteLabel: "Delete announcement",
+  reorderable: true,
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
