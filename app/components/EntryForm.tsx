@@ -4,6 +4,7 @@ import { Form } from "react-router";
 import type { ValidationErrors } from "../utils/entry-validation.server";
 import { isScheduled, toStoreDateTime } from "../utils/schedule";
 import type { EntryPageText } from "./EntryPage";
+import TimeField from "./TimeField";
 
 // What the action returns when validation fails
 export interface FailedSubmission {
@@ -127,14 +128,16 @@ export default function EntryForm({
                 error={failed?.errors.scheduledDate}
               />
 
-              <s-text-field
-                label="Publish time (24-hour)"
-                name="scheduledTime"
-                placeholder="18:30"
-                details={`Store timezone: ${timezone}`}
-                value={failed?.values.scheduledTime ?? prefill?.time ?? ""}
-                error={failed?.errors.scheduledTime}
-              />
+              {/* The wrapper keeps the field and its popover in one grid cell */}
+              <s-box>
+                <TimeField
+                  label="Publish time (24-hour)"
+                  name="scheduledTime"
+                  details={`Store timezone: ${timezone}`}
+                  value={failed?.values.scheduledTime ?? prefill?.time ?? ""}
+                  error={failed?.errors.scheduledTime}
+                />
+              </s-box>
             </s-grid>
           </s-query-container>
         )}
