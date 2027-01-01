@@ -17,7 +17,6 @@ export interface EntryPageText {
   emptyHeading: string;
   emptyMessage: string;
   deleteLabel: string;
-  reorderable?: boolean;
 }
 
 interface EntryPageProps {

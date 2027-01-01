@@ -5,7 +5,6 @@ import {
   deleteEntry,
   getEntriesByType,
   getEntry,
-  isReorderable,
   reorderEntries,
   updateEntry,
   type EntryType,
@@ -80,7 +79,7 @@ export async function handleEntryAction(
     return redirect(path);
   }
 
-  if (intent === "reorder" && isReorderable(type)) {
+  if (intent === "reorder") {
     const ids = formData.getAll("ids").map(String);
 
     if (!(await reorderEntries(shop, type, ids))) {

@@ -56,8 +56,7 @@ Each entry is either a **Draft** or **Published**, and announcements can also be
 - Save each entry as Draft or Published.
 - Schedule an announcement to publish at a future date and time.
 - Confirm in a dialog before anything is deleted.
-- Reorder announcements by priority, using the drag handle or the up and down arrows.
-- List FAQs with the most recently updated first.
+- Reorder announcements and FAQs by priority, using the drag handle or the up and down arrows.
 
 ### Scheduled announcements
 
@@ -88,7 +87,7 @@ If validation fails, errors appear with their fields and the typed values are ke
 ### Storefront
 
 - **Announcement bar:** rotates through all live announcements in a continuous scroll. It pauses on hover or with its pause button, stays still for visitors who prefer reduced motion, and appears on the home page only. Announcements appear in the priority order set in the admin.
-- **FAQ accordion:** each question expands to show its answer. It has loading, empty and error states, with a retry button.
+- **FAQ accordion:** each question expands to show its answer. It has loading, empty and error states, with a retry button. Questions appear in the priority order set in the admin.
 
 ## Screenshots
 
@@ -131,7 +130,7 @@ route loader / action → entry-actions.server.ts → entry.server.ts → Prisma
 - **Viewing:** the route `loader` authenticates the admin and fetches that shop's entries. The announcements loader also fetches the store's timezone. The page reads them with `useLoaderData()`.
 - **Creating and editing:** a React Router `<Form>` posts to the route `action`, which validates the input and writes to the database. Editing is selected with `?edit=<id>`.
 - **Deleting:** the confirmation dialog submits `intent=delete` with the entry ID. The server checks that the entry belongs to the shop and matches the page's type.
-- **Reordering:** dropping an announcement or using an arrow submits `intent=reorder` with the IDs in their new order. The server checks that they match the shop's announcements, then saves the positions in one transaction.
+- **Reordering:** dropping an entry or using an arrow submits `intent=reorder` with the IDs in their new order. The server checks that they match the shop's entries of that type, then saves the positions in one transaction.
 - **Refreshing:** after a successful change the action redirects, and React Router reloads the list.
 
 ### Storefront requests
@@ -161,7 +160,7 @@ Announcements and FAQs share one `Entry` table, distinguished by `type`.
 | `content`                | Announcement message      | Answer             |
 | `published`              | Publication status        | Publication status |
 | `scheduledAt`            | Publish time (optional)   | Always empty       |
-| `position`               | Priority (lower shows first) | Stored, not yet used |
+| `position`               | Priority (lower shows first) | Priority (lower shows first) |
 | `createdAt`, `updatedAt` | Timestamps                | Timestamps         |
 
 Indexes on `shop` and `(shop, type)` support the store-specific queries.
@@ -280,7 +279,7 @@ Save the theme.
 2. Fill in the form, choose a publication status, and select **Create**. To publish an announcement later, choose **Schedule for later** and set the date and time. You can pick the time with **Choose time** or type it.
 3. Select **Edit** to change an entry, then **Save changes**.
 4. Select **Delete** and confirm to remove it.
-5. Drag an announcement by its handle, or use the arrows, to change its priority.
+5. Drag an entry by its handle, or use the arrows, to change its priority.
 6. Refresh the storefront to see published changes.
 
 ## Security and data handling
@@ -309,7 +308,7 @@ Manually tested on a Shopify development store:
 - FAQ accordion and answer expansion
 - Scheduling an announcement to publish later
 - Picking a scheduled time with the time picker
-- Reordering announcements by dragging and with the arrows
+- Reordering announcements and FAQs by dragging and with the arrows
 
 The project has no automated test suite. To check publication filtering, save an entry as Draft, refresh the storefront and confirm it does not appear, then publish it and refresh again.
 
@@ -319,6 +318,5 @@ These are ideas and are **not** currently implemented:
 
 - End dates, so announcements can expire automatically
 - Theme editor settings for announcement colours and scroll speed
-- Custom ordering of FAQs
 - Search, filtering and pagination in the admin lists
 - Automated tests

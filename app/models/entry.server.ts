@@ -1,4 +1,3 @@
-
 import prisma from "../db.server";
 
 export type EntryType = "announcement" | "faq";
@@ -11,14 +10,11 @@ export interface EntryInput {
   scheduledAt: Date | null;
 }
 
-// FAQs can be added here once their page supports reordering
-export const isReorderable = (type: EntryType) => type === "announcement";
-
 // Lower position means higher priority
-const orderFor = (type: EntryType) =>
-  isReorderable(type)
-    ? [{ position: "asc" as const }, { updatedAt: "desc" as const }]
-    : [{ updatedAt: "desc" as const }];
+const priorityOrder = [
+  { position: "asc" as const },
+  { updatedAt: "desc" as const },
+];
 
 // READ: Get all entries belonging to a store
 export async function getEntries(shop: string) {
@@ -29,13 +25,10 @@ export async function getEntries(shop: string) {
 }
 
 // READ: Get entries by type
-export async function getEntriesByType(
-  shop: string,
-  type: EntryType
-) {
+export async function getEntriesByType(shop: string, type: EntryType) {
   return prisma.entry.findMany({
     where: { shop, type },
-    orderBy: orderFor(type),
+    orderBy: priorityOrder,
   });
 }
 
@@ -46,31 +39,22 @@ export async function getPublishedEntries(shop: string, type: EntryType) {
       shop,
       type,
       published: true,
-      OR: [
-        { scheduledAt: null },
-        { scheduledAt: { lte: new Date() } },
-      ],
+      OR: [{ scheduledAt: null }, { scheduledAt: { lte: new Date() } }],
     },
-    orderBy: orderFor(type),
+    orderBy: priorityOrder,
     select: { id: true, title: true, content: true },
   });
 }
 
 // READ: Get one entry
-export async function getEntry(
-  shop: string,
-  id: string
-) {
+export async function getEntry(shop: string, id: string) {
   return prisma.entry.findFirst({
     where: { id, shop },
   });
 }
 
 // CREATE: Add a new entry
-export async function createEntry(
-  shop: string,
-  data: EntryInput
-) {
+export async function createEntry(shop: string, data: EntryInput) {
   // A new entry goes to the top
   const top = await prisma.entry.aggregate({
     where: { shop, type: data.type },
@@ -91,11 +75,7 @@ export async function createEntry(
 }
 
 // UPDATE: Modify an existing entry
-export async function updateEntry(
-  shop: string,
-  id: string,
-  data: EntryInput
-) {
+export async function updateEntry(shop: string, id: string, data: EntryInput) {
   const result = await prisma.entry.updateMany({
     where: { id, shop },
     data: {
@@ -148,10 +128,7 @@ export async function reorderEntries(
 }
 
 // DELETE: Remove an entry
-export async function deleteEntry(
-  shop: string,
-  id: string
-) {
+export async function deleteEntry(shop: string, id: string) {
   const result = await prisma.entry.deleteMany({
     where: { id, shop },
   });

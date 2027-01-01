@@ -59,12 +59,10 @@ export default function EntryList({
 
   return (
     <s-stack direction="block" gap="base">
-      {text.reorderable && (
-        <s-text color="subdued">
-          The top item has the highest priority. Drag the handle or use the
-          arrows to reorder.
-        </s-text>
-      )}
+      <s-text color="subdued">
+        The top item has the highest priority. Drag the handle or use the arrows
+        to reorder.
+      </s-text>
 
       {ordered.map((entry, index) => {
         const modalId = `delete-modal-${entry.id}`;
@@ -103,52 +101,48 @@ export default function EntryList({
           >
             <s-box padding="base" borderWidth="base" borderRadius="base">
               <s-stack direction="block" gap="base">
-                {text.reorderable && (
-                  <s-grid
-                    gridTemplateColumns="1fr auto"
-                    gap="base"
-                    alignItems="center"
-                  >
-                    <s-stack direction="inline" gap="small" alignItems="center">
-                      <div
-                        draggable
-                        title="Drag to reorder"
-                        style={{ cursor: "grab", padding: 4 }}
-                        onDragStart={(event) => {
-                          const card =
-                            event.currentTarget.closest("[data-entry]");
-                          if (card)
-                            event.dataTransfer.setDragImage(card, 20, 20);
-                          // Firefox needs some data before it will start a drag
-                          event.dataTransfer.setData("text/plain", entry.id);
-                          setDragId(entry.id);
-                        }}
-                        onDragEnd={endDrag}
-                      >
-                        <s-icon type="drag-handle" />
-                      </div>
-                      <s-text type="strong">Priority {index + 1}</s-text>
-                    </s-stack>
+                <s-grid
+                  gridTemplateColumns="1fr auto"
+                  gap="base"
+                  alignItems="center"
+                >
+                  <s-stack direction="inline" gap="small" alignItems="center">
+                    <div
+                      draggable
+                      title="Drag to reorder"
+                      style={{ cursor: "grab", padding: 4 }}
+                      onDragStart={(event) => {
+                        const card =
+                          event.currentTarget.closest("[data-entry]");
+                        if (card) event.dataTransfer.setDragImage(card, 20, 20);
+                        // Firefox needs some data before it will start a drag
+                        event.dataTransfer.setData("text/plain", entry.id);
+                        setDragId(entry.id);
+                      }}
+                      onDragEnd={endDrag}
+                    >
+                      <s-icon type="drag-handle" />
+                    </div>
+                  </s-stack>
 
-                    <s-stack direction="inline" gap="small">
-                      {/* "|| undefined": React 18 would write disabled="false" */}
-                      <s-button
-                        type="button"
-                        icon="arrow-up"
-                        accessibilityLabel={`Move ${entry.title} up`}
-                        disabled={index === 0 || undefined}
-                        onClick={() => move(entry.id, index - 1)}
-                      />
-                      <s-button
-                        type="button"
-                        icon="arrow-down"
-                        accessibilityLabel={`Move ${entry.title} down`}
-                        disabled={index === ordered.length - 1 || undefined}
-                        onClick={() => move(entry.id, index + 1)}
-                      />
-                    </s-stack>
-                  </s-grid>
-                )}
+                  <s-stack direction="inline" gap="small">
+                    {/* "|| undefined": React 18 would write disabled="false" */}
+                    <s-button
+                      type="button"
+                      icon="arrow-up"
+                      accessibilityLabel={`Move ${entry.title} up`}
+                      disabled={index === 0 || undefined}
+                      onClick={() => move(entry.id, index - 1)}
+                    />
+                    <s-button
+                      type="button"
+                      icon="arrow-down"
+                      accessibilityLabel={`Move ${entry.title} down`}
+                      disabled={index === ordered.length - 1 || undefined}
+                      onClick={() => move(entry.id, index + 1)}
+                    />
+                  </s-stack>
+                </s-grid>
 
                 <s-heading>{entry.title}</s-heading>
                 <s-paragraph>{entry.content}</s-paragraph>
